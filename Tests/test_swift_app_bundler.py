@@ -17,7 +17,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from swift_app_bundler import release
 from swift_app_bundler.__main__ import main
+from swift_app_bundler.build import StepFailed
 from swift_app_bundler.settings import SettingsProblem, load
 
 SAMPLE = Path(__file__).parent / "sample"
@@ -62,6 +64,26 @@ class SettingsTests(Folder):
         self.settings('name = "App"\nproduct = "App"\n')
         with mock.patch.dict(os.environ, {"SIGN_IDENTITY": ""}), redirect_stdout(io.StringIO()):
             self.assertEqual(main(["release"]), 2)
+
+
+class PackTests(Folder):
+    """hdiutil fails at times on CI Macs, so pack tries again before it gives up."""
+
+    def pack(self, statuses: list[int]) -> mock.MagicMock:
+        self.settings('name = "App"\nproduct = "App"\n')
+        with mock.patch.object(release.console, "wait", side_effect=statuses) as wait, \
+                mock.patch.object(release.time, "sleep"), mock.patch.object(release, "sign"):
+            release.pack(load(), self.root / "contents", self.root / "App.dmg")
+        return wait
+
+    def test_a_second_try_packs(self) -> None:
+        self.assertEqual(self.pack([1, 0]).call_count, 2)
+
+    def test_hdiutil_speaks_and_gives_up_after_the_last_try(self) -> None:
+        with self.assertRaises(StepFailed):
+            self.pack([1] * release.PACK_TRIES)
+        wait = self.pack([0])
+        self.assertNotIn("-quiet", wait.call_args.args[1])
 
 
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "needs macOS and Swift")
