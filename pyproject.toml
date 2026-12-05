@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swift-app-bundler"
-version = "0.1.1"
+version = "0.1.2"
 description = "Turns a Swift package into a signed macOS app and disk image, with a self-signed identity and optional notarization."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

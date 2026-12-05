@@ -6,6 +6,13 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-05
+
+### Changed
+
+- `swift-app-bundler release` packs the disk image with `diskutil image create from` instead of
+  `hdiutil create`, which macOS 27 deprecates and warns about on every run.
+
 ## [0.1.1] - 2026-12-05
 
 ### Fixed
@@ -26,6 +33,7 @@ All notable changes to this project are listed here. The format follows
   signing, with its settings in local.mk.
 - `swift-app-bundler.toml` for the app's name, product, parts and extensions.
 
+[0.1.2]: https://github.com/Robertwlt03/swift-app-bundler/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Robertwlt03/swift-app-bundler/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Robertwlt03/swift-app-bundler/releases/tag/v0.1.0
 
