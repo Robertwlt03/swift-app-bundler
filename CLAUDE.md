@@ -5,7 +5,7 @@
 ## Toolchain
 
 - Python 3.13 or newer; the only dependency is console-look (pinned to a tag in `pyproject.toml`).
-- macOS with Swift for everything it runs: swift, codesign, sips, iconutil, hdiutil, security.
+- macOS with Swift for everything it runs: swift, codesign, sips, iconutil, diskutil, hdiutil, security.
 - Lines at most 100 characters; every script opens with a head that says `Start:`.
 
 ## Commands

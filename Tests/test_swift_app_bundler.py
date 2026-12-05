@@ -67,10 +67,10 @@ class SettingsTests(Folder):
 
 
 class PackTests(Folder):
-    """hdiutil fails at times on CI Macs, so pack tries again before it gives up."""
+    """Packing fails at times on CI Macs, so pack tries again before it gives up."""
 
     def pack(self, statuses: list[int]) -> mock.MagicMock:
-        self.settings('name = "App"\nproduct = "App"\n')
+        self.settings('name = "App"\nproduct = "App"\n[release]\nvolume = "-App"\n')
         with mock.patch.object(release.console, "wait", side_effect=statuses) as wait, \
                 mock.patch.object(release.time, "sleep"), mock.patch.object(release, "sign"):
             release.pack(load(), self.root / "contents", self.root / "App.dmg")
@@ -79,11 +79,16 @@ class PackTests(Folder):
     def test_a_second_try_packs(self) -> None:
         self.assertEqual(self.pack([1, 0]).call_count, 2)
 
-    def test_hdiutil_speaks_and_gives_up_after_the_last_try(self) -> None:
+    def test_gives_up_after_the_last_try(self) -> None:
         with self.assertRaises(StepFailed):
             self.pack([1] * release.PACK_TRIES)
-        wait = self.pack([0])
-        self.assertNotIn("-quiet", wait.call_args.args[1])
+
+    def test_diskutil_replaces_an_old_image(self) -> None:
+        (self.root / "App.dmg").write_text("old")
+        command = self.pack([0]).call_args.args[1]
+        self.assertEqual(command[:4], ["diskutil", "image", "create", "from"])
+        self.assertIn("--volumeName=-App", command)  # one token, so "-App" is no option
+        self.assertFalse((self.root / "App.dmg").exists())
 
 
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "needs macOS and Swift")
