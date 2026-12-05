@@ -14,6 +14,7 @@ of folders to add, such as extra = { Guide = "docs/guide" }.
 """
 
 import shutil
+import time
 from pathlib import Path
 
 import console_look as console
@@ -25,6 +26,9 @@ from swift_app_bundler.settings import App
 
 RELEASE_FOLDER = "dist"
 DEVELOPER_ID_PREFIX = "Developer ID Application:"
+# hdiutil on GitHub's Macs at times fails with "Resource busy" and passes when run again.
+PACK_TRIES = 3
+PACK_PAUSE_SECONDS = 5
 
 
 # MARK: Steps
@@ -50,13 +54,23 @@ def gather_contents(app: App, bundle: Path, contents: Path) -> None:
 
 def pack(app: App, contents: Path, disk_image: Path) -> None:
     # UDZO: a compressed, read-only image, the usual format for sharing apps.
-    status = console.wait("Packing the disk image", [
-        "hdiutil", "create", "-quiet", "-volname", app.release.get("volume", app.name),
+    # Without -quiet, so the message from hdiutil shows when it fails.
+    command = [
+        "hdiutil", "create", "-volname", app.release.get("volume", app.name),
         "-srcfolder", str(contents), "-format", "UDZO", "-ov", str(disk_image),
-    ])
+    ]
+    for attempt in range(1, PACK_TRIES + 1):
+        tries = ""
+        if attempt > 1:
+            time.sleep(PACK_PAUSE_SECONDS)
+            tries = f" (try {attempt} of {PACK_TRIES})"
+        status = console.wait(f"Packing the disk image{tries}", command)
+        if status == 0:
+            break
     shutil.rmtree(contents, ignore_errors=True)
     if status != 0:
-        raise StepFailed("hdiutil", "the disk image could not be packed")
+        raise StepFailed("hdiutil", f"the disk image could not be packed in {PACK_TRIES} tries; "
+                                    "the message from hdiutil is above")
     sign(disk_image, app.signing())
 
 
